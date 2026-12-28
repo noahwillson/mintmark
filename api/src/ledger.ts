@@ -60,7 +60,8 @@ export function post(
         },
       });
     },
-    { isolationLevel: "ReadCommitted" },
+    // A burst can queue behind the connection pool before any row is locked.
+    { isolationLevel: "ReadCommitted", maxWait: 10_000, timeout: 10_000 },
   );
 }
 

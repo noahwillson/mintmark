@@ -43,8 +43,9 @@ test("only ten out of one hundred competing spends can clear", async () => {
   const results = await Promise.all(
     Array.from({ length: 100 }, () => write(10)),
   );
-  expect(results.filter((r) => r.status === 200)).toHaveLength(10);
-  expect(results.filter((r) => r.status === 422)).toHaveLength(90);
+  const statuses = results.map((r) => r.status);
+  expect(statuses.filter((s) => s === 200)).toHaveLength(10);
+  expect(statuses.filter((s) => s === 422)).toHaveLength(90);
   expect(await read()).toMatchObject({
     balance: 0,
     verified: true,
@@ -107,4 +108,57 @@ test("cursor and filter only affect rows", async () => {
   });
   expect(last.entries).toHaveLength(1);
   expect(last.entries[0].id).toBeLessThan(page.next);
+});
+
+test("two Nest instances with separate connection pools share a single receipt", async () => {
+  const other = await NestFactory.create(AppModule, { logger: false });
+  try {
+    await other.init();
+    await write(100, "GRANT").expect(200);
+    const key = randomUUID();
+    const [first, duplicate] = await Promise.all([
+      write(80, "SPEND", key).expect(200),
+      request(other.getHttpServer())
+        .post(path() + "/entries")
+        .send({ key, kind: "SPEND", amount: 80 })
+        .expect(200),
+    ]);
+    expect(duplicate.body).toEqual(first.body);
+    expect(await read()).toMatchObject({
+      balance: 20,
+      spent: 80,
+      verified: true,
+    });
+  } finally {
+    await other.close();
+  }
+});
+
+test("a key is scoped to one account and replays its historical balance", async () => {
+  const key = randomUUID();
+  const original = await write(50, "GRANT", key).expect(200);
+  await write(15).expect(200);
+  const retry = await write(50, "GRANT", key).expect(200);
+  expect(retry.body).toEqual(original.body);
+  expect(retry.body.balanceAfter).toBe(50);
+  expect((await read()).balance).toBe(35);
+  const second = await db.account.create({
+    data: { id: randomUUID(), name: "Second" },
+  });
+  await api()
+    .post("/api/accounts/" + second.id + "/entries")
+    .send({ key, kind: "GRANT", amount: 10 })
+    .expect(200);
+  expect((await read()).balance).toBe(35);
+});
+
+test("invalid commands and unknown accounts never post an entry", async () => {
+  await write(1, "GRANT", "invalid").expect(400);
+  await write(1, "REFUND").expect(400);
+  await api()
+    .post("/api/accounts/missing/entries")
+    .send({ key: randomUUID(), kind: "GRANT", amount: 1 })
+    .expect(404);
+  await api().get(path()).query({ kind: "REFUND" }).expect(400);
+  expect(await db.entry.count({ where: { accountId: id } })).toBe(0);
 });
