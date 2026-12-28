@@ -40,7 +40,9 @@ function App() {
     queryKey: ["users"],
     queryFn: () => request<User[]>(),
   });
-  const [id, select] = useState("");
+  const [id, select] = useState(
+    () => sessionStorage.getItem("accountId") ?? "",
+  );
   if (!users.data)
     return <Loading failed={users.isError} retry={users.refetch} />;
   const user = users.data.find((u) => u.id === id) ?? users.data[0];
@@ -65,7 +67,10 @@ function App() {
             <select
               aria-label="Choose account"
               value={user.id}
-              onChange={(e) => select(e.target.value)}
+              onChange={(e) => {
+                sessionStorage.setItem("accountId", e.target.value);
+                select(e.target.value);
+              }}
             >
               {users.data.map((u) => (
                 <option key={u.id} value={u.id}>

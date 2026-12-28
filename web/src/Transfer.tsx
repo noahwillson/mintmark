@@ -41,6 +41,7 @@ export function Transfer({
     save(null);
   }
   const mutation = useMutation({
+    networkMode: "always",
     mutationFn: (cmd: Command) => request("/" + data.id + "/entries", cmd),
     onSuccess: (_, cmd) => {
       clear();
@@ -63,25 +64,25 @@ export function Transfer({
   return (
     <>
       <div className="flex gap-3 mt-6">
-        <Button
-          className="mint"
-          disabled={!!pending}
-          onClick={() => open("GRANT")}
-        >
-          <span>+</span> Grant tokens
-        </Button>
-        <Button
-          className="glass"
-          disabled={!!pending}
-          onClick={() => open("SPEND")}
-        >
-          <span>−</span> Spend tokens
-        </Button>
+        {pending ? (
+          <Button className="mint" onClick={() => setKind(pending.kind)}>
+            Review pending {pending.kind.toLowerCase()}
+          </Button>
+        ) : (
+          <>
+            <Button className="mint" onClick={() => open("GRANT")}>
+              <span>+</span> Grant tokens
+            </Button>
+            <Button className="glass" onClick={() => open("SPEND")}>
+              <span>−</span> Spend tokens
+            </Button>
+          </>
+        )}
       </div>
       <Dialog.Root
         open={!!kind}
         onOpenChange={(v) => {
-          if (!v && !pending && !mutation.isPending) setKind(null);
+          if (!v && !mutation.isPending) setKind(null);
         }}
       >
         <Dialog.Portal>
@@ -93,7 +94,7 @@ export function Transfer({
             <Dialog.Description className="mt-1 text-sm text-gray-600">
               {data.name} · {number(data.balance)} available
             </Dialog.Description>
-            {!pending && (
+            {!mutation.isPending && (
               <Dialog.Close
                 aria-label="Close"
                 className="absolute top-6 right-6"
@@ -150,7 +151,7 @@ export function Transfer({
                 {mutation.isPending
                   ? "Processing…"
                   : pending
-                    ? "Result unknown. Retry safely with the same request."
+                    ? "Result unknown. You can close this window and retry the same request later in this tab."
                     : mutation.error?.message ||
                       error ||
                       "Balance after transaction: " + number(next)}
@@ -159,11 +160,13 @@ export function Transfer({
                 className="w-full bg-emerald-900 text-white"
                 disabled={mutation.isPending || (!pending && !!error)}
               >
-                {pending
-                  ? "Retry request"
-                  : grant
-                    ? "Confirm grant"
-                    : "Confirm spend"}
+                {mutation.isPending
+                  ? "Processing…"
+                  : pending
+                    ? "Retry request"
+                    : grant
+                      ? "Confirm grant"
+                      : "Confirm spend"}
               </Button>
             </form>
           </Dialog.Content>
