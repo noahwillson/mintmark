@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id      String  @id
+  name    String
+  balance Int     @default(0)
+  entries Entry[]
+}
+
+enum Kind {
+  GRANT
+  SPEND
+}
+
+enum Outcome {
+  POSTED
+  INSUFFICIENT
+  LIMIT
+}
+
+model Entry {
+  id           Int      @id @default(autoincrement())
+  accountId    String
+  account      Account  @relation(fields: [accountId], references: [id])
+  key          String   @db.Uuid
+  kind         Kind
+  amount       Int
+  note         String   @db.VarChar(100)
+  outcome      Outcome
+  balanceAfter Int
+  createdAt    DateTime @default(now())
+
+  @@unique([accountId, key])
+  @@index([accountId, outcome, id])
+}

@@ -1,1 +1,12 @@
-{"name":"credits","private":true,"packageManager":"pnpm@10.34.10","scripts":{"setup":"pnpm --filter api setup","dev":"pnpm -r --parallel dev","build":"pnpm -r build","test":"pnpm --filter api test","start":"pnpm --filter api start"}}
+{
+  "name": "credits",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "db:setup": "pnpm --filter api db:setup",
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "test": "pnpm --filter api test",
+    "start": "pnpm --filter api start"
+  }
+}
