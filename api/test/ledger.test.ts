@@ -1,0 +1,110 @@
+import "dotenv/config";
+import { NestFactory } from "@nestjs/core";
+import { INestApplication } from "@nestjs/common";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import request from "supertest";
+import { AppModule, Database } from "../src/app";
+jest.setTimeout(30000);
+const schema = "test_" + randomUUID().replaceAll("-", "");
+let app: INestApplication, db: Database, id: string;
+beforeAll(async () => {
+  const url = new URL(process.env.DATABASE_URL!);
+  url.searchParams.set("schema", schema);
+  process.env.DATABASE_URL = url.href;
+  execFileSync("prisma", ["migrate", "deploy"], { env: { ...process.env } });
+  app = await NestFactory.create(AppModule, { logger: false });
+  await app.init();
+  db = app.get(Database);
+});
+afterAll(async () => {
+  if (db) await db.$executeRawUnsafe('DROP SCHEMA "' + schema + '" CASCADE');
+  await app?.close();
+});
+beforeEach(async () => {
+  id = randomUUID();
+  await db.account.create({ data: { id, name: "Test" } });
+});
+const api = () => request(app.getHttpServer());
+const path = () => "/api/accounts/" + id;
+const write = (
+  amount: number,
+  kind = "SPEND",
+  key: string = randomUUID(),
+  note = "",
+) =>
+  api()
+    .post(path() + "/entries")
+    .send({ amount, kind, key, note });
+const read = async (query = {}) =>
+  (await api().get(path()).query(query).expect(200)).body;
+test("only ten out of one hundred competing spends can clear", async () => {
+  await write(100, "GRANT").expect(200);
+  const results = await Promise.all(
+    Array.from({ length: 100 }, () => write(10)),
+  );
+  expect(results.filter((r) => r.status === 200)).toHaveLength(10);
+  expect(results.filter((r) => r.status === 422)).toHaveLength(90);
+  expect(await read()).toMatchObject({
+    balance: 0,
+    verified: true,
+    spent: 100,
+  });
+});
+test("concurrent duplicates all return one original receipt", async () => {
+  await write(100, "GRANT");
+  const key = randomUUID();
+  const results = await Promise.all(
+    Array.from({ length: 50 }, () => write(30, "SPEND", key).expect(200)),
+  );
+  for (const r of results) expect(r.body).toEqual(results[0].body);
+  await write(31, "SPEND", key).expect(409);
+  await write(30, "GRANT", key).expect(409);
+  await write(30, "SPEND", key, "changed").expect(409);
+  expect(await read()).toMatchObject({
+    balance: 70,
+    spent: 30,
+    verified: true,
+  });
+});
+test("a decline stays declined after a top-up", async () => {
+  const key = randomUUID();
+  const first = await write(10, "SPEND", key).expect(422);
+  await write(10, "GRANT");
+  expect((await write(10, "SPEND", key).expect(422)).body).toEqual(first.body);
+  expect((await read()).entries).toHaveLength(1);
+  await write(10).expect(200);
+});
+test.each([0, -1, 1.5, 1e9 + 1])("reject amount %s", async (n) => {
+  await write(n).expect(400);
+});
+test("cap and grant replay", async () => {
+  const key = randomUUID();
+  await write(1e9, "GRANT", key).expect(200);
+  await write(1e9, "GRANT", key).expect(200);
+  await write(1, "GRANT").expect(422);
+  expect((await read()).balance).toBe(1e9);
+});
+test("a failed insert rolls back the account update", async () => {
+  await db.$executeRaw`ALTER TABLE "Entry" ADD CONSTRAINT simulate_failure CHECK (note <> 'break')`;
+  await write(5, "GRANT", randomUUID(), "break").expect(500);
+  expect(await read()).toMatchObject({ balance: 0, entries: [] });
+});
+test("detect drift without rewriting history", async () => {
+  await db.account.update({ where: { id }, data: { balance: 10 } });
+  expect((await read()).verified).toBe(false);
+});
+test("cursor and filter only affect rows", async () => {
+  await write(10, "GRANT");
+  for (let i = 0; i < 9; i++) await write(1);
+  const page = await read({ kind: "SPEND" });
+  const last = await read({ kind: "SPEND", before: page.next });
+  expect(last).toMatchObject({
+    next: null,
+    granted: 10,
+    spent: 9,
+    verified: true,
+  });
+  expect(last.entries).toHaveLength(1);
+  expect(last.entries[0].id).toBeLessThan(page.next);
+});
