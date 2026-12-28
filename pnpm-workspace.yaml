@@ -1,0 +1,2 @@
+packages: [api, web]
+onlyBuiltDependencies: ['@prisma/client','@prisma/engines',prisma,esbuild]
