@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  keepPreviousData,
   QueryClient,
   QueryClientProvider,
   useQuery,
@@ -101,6 +102,8 @@ function Dashboard({ id }: { id: string }) {
   const q = useQuery({
     queryKey: ["summary", id, kind, before],
     queryFn: () => request<Summary>("/" + id + "?" + params),
+    // Safe across accounts: Dashboard remounts when the account changes.
+    placeholderData: keepPreviousData,
   });
   const data = q.data;
   function refresh() {
@@ -247,7 +250,7 @@ function Dashboard({ id }: { id: string }) {
           <footer>
             <Button
               variant="outline"
-              disabled={!pages.length}
+              disabled={!pages.length || q.isPlaceholderData}
               onClick={() => setPages(pages.slice(0, -1))}
             >
               Newer
@@ -255,7 +258,7 @@ function Dashboard({ id }: { id: string }) {
             Page {pages.length + 1}
             <Button
               variant="outline"
-              disabled={!data.next}
+              disabled={!data.next || q.isPlaceholderData}
               onClick={() => data.next && setPages([...pages, data.next])}
             >
               Older
