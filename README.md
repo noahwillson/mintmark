@@ -57,6 +57,17 @@ Use the returned next value as the before query parameter for older rows. The op
 
 The [editable board](docs/system-design.excalidraw) opens in Ibex or Excalidraw.
 
+## Deploy
+
+The [Dockerfile](Dockerfile) builds one image that serves the dashboard and the API. It works on any host that runs containers and has PostgreSQL.
+
+| Variable | Value |
+| --- | --- |
+| DATABASE_URL | Your PostgreSQL connection string (required) |
+| PORT | Port to listen on. Most hosts set it for you. Default 3185 |
+
+On start, the container applies migrations, adds the demo users if they are missing and starts the app. Use /api/accounts as the health check path. Run one copy, because live updates only reach tabs connected to the same copy.
+
 ## Project map
 
 - [Write path and reconciliation](api/src/accounts/accounts.service.ts)
@@ -65,4 +76,4 @@ The [editable board](docs/system-design.excalidraw) opens in Ibex or Excalidraw.
 - [Dashboard](web/src/main.tsx) and [transaction form](web/src/Transfer.tsx)
 - [Decisions and limitations](NOTES.md)
 
-The button is adapted from [shadcn/ui](https://ui.shadcn.com/) under its [MIT license](web/SHADCN-LICENSE.md). This is an unauthenticated demo with synthetic accounts. Keep it local or behind access controls.
+The button is adapted from [shadcn/ui](https://ui.shadcn.com/) under its [MIT license](web/SHADCN-LICENSE.md). This is an unauthenticated demo with synthetic accounts. Anyone who can open it can grant tokens, so use demo data only.
