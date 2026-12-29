@@ -48,7 +48,7 @@ Use the returned next value as the before query parameter for older rows. The op
 
 ## Project map
 
-- [Write path and reconciliation](api/src/ledger.ts)
+- [Write path and reconciliation](api/src/accounts/accounts.service.ts)
 - [Schema](api/prisma/schema.prisma) and [database constraints](api/prisma/migrations/001_init/migration.sql)
 - [Integration tests](api/test/ledger.test.ts)
 - [Dashboard](web/src/main.tsx) and [transaction form](web/src/Transfer.tsx)

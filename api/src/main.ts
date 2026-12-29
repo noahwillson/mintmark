@@ -2,7 +2,7 @@ import "dotenv/config";
 import { NestFactory } from "@nestjs/core";
 import { static as serve } from "express";
 import { resolve } from "node:path";
-import { AppModule } from "./app";
+import { AppModule } from "./app.module";
 async function start() {
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();

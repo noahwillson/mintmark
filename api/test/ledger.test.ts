@@ -4,10 +4,11 @@ import { INestApplication } from "@nestjs/common";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import { AppModule, Database } from "../src/app";
+import { AppModule } from "../src/app.module";
+import { PrismaService } from "../src/prisma/prisma.service";
 jest.setTimeout(30000);
 const schema = "test_" + randomUUID().replaceAll("-", "");
-let app: INestApplication, db: Database, id: string;
+let app: INestApplication, db: PrismaService, id: string;
 beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL!);
   url.searchParams.set("schema", schema);
@@ -15,7 +16,7 @@ beforeAll(async () => {
   execFileSync("prisma", ["migrate", "deploy"], { env: { ...process.env } });
   app = await NestFactory.create(AppModule, { logger: false });
   await app.init();
-  db = app.get(Database);
+  db = app.get(PrismaService);
 });
 afterAll(async () => {
   if (db) await db.$executeRawUnsafe('DROP SCHEMA "' + schema + '" CASCADE');
