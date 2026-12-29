@@ -29,7 +29,9 @@ export class AccountsController {
   getDashboard(@Param("id") id: string, @Query() query: unknown) {
     const parsed = historySchema.safeParse(query);
     if (!parsed.success)
-      throw new BadRequestException("Invalid history filter");
+      throw new BadRequestException(
+        "We couldn't load that part of the history. Go back to the first page and try again.",
+      );
     return this.accounts.getDashboard(id, parsed.data);
   }
 
@@ -38,16 +40,14 @@ export class AccountsController {
   async createEntry(@Param("id") id: string, @Body() body: unknown) {
     const parsed = entrySchema.safeParse(body);
     if (!parsed.success)
-      throw new BadRequestException(
-        "Use a UUID, GRANT or SPEND, a whole amount from 1 to 1,000,000,000 and an optional note up to 100 characters.",
-      );
+      throw new BadRequestException(parsed.error.issues[0].message);
     const receipt = await this.accounts.createEntry(id, parsed.data);
     if (receipt.outcome !== "POSTED")
       throw new UnprocessableEntityException({
         message:
           receipt.outcome === "INSUFFICIENT"
-            ? "Insufficient tokens."
-            : "Balance limit exceeded.",
+            ? "Not enough tokens for this spend. Nothing was charged."
+            : "This grant would take the balance over 1,000,000,000 tokens. Nothing was added.",
         receipt,
       });
     return receipt;

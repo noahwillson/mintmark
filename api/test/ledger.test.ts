@@ -181,8 +181,13 @@ test("a key is scoped to one account and replays its historical balance", async 
 });
 
 test("invalid commands and unknown accounts never post an entry", async () => {
-  await write(1, "GRANT", "invalid").expect(400);
-  await write(1, "REFUND").expect(400);
+  const message = async (r: request.Test) => (await r.expect(400)).body.message;
+  expect(await message(write(1, "GRANT", "invalid"))).toContain("UUID");
+  expect(await message(write(1, "REFUND"))).toContain("GRANT or SPEND");
+  expect(await message(write(1.5))).toContain("whole number");
+  expect(
+    await message(write(1, "GRANT", randomUUID(), "x".repeat(101))),
+  ).toContain("100 characters");
   await api()
     .post("/api/accounts/missing/entries")
     .send({ key: randomUUID(), kind: "GRANT", amount: 1 })

@@ -28,7 +28,8 @@ function Loading({ failed, retry }: { failed: boolean; retry: () => void }) {
     <div role="status" className="p-12 text-center">
       {failed ? (
         <>
-          Couldn't load account. <Button onClick={retry}>Try again</Button>
+          We couldn't load this page. Check your connection.{" "}
+          <Button onClick={retry}>Try again</Button>
         </>
       ) : (
         "Loading account…"
@@ -47,7 +48,10 @@ function App() {
   if (!users.data)
     return <Loading failed={users.isError} retry={users.refetch} />;
   const user = users.data.find((u) => u.id === id) ?? users.data[0];
-  if (!user) return <p>No accounts available. Run the database seed.</p>;
+  if (!user)
+    return (
+      <p>There are no users yet. Run pnpm db:setup to add the demo users.</p>
+    );
   return (
     <>
       <header>
@@ -119,7 +123,9 @@ function Dashboard({ id }: { id: string }) {
         </Button>
       </div>
       {q.isError && (
-        <p role="alert">Refresh failed. Showing the last known balance.</p>
+        <p role="alert">
+          We couldn't refresh. This balance may be out of date.
+        </p>
       )}
       <section className="hero">
         <svg
@@ -172,7 +178,7 @@ function Dashboard({ id }: { id: string }) {
           )}
           <div>
             Ledger check
-            <strong>{data.verified ? "Verified" : "Mismatch"}</strong>
+            <strong>{data.verified ? "Verified" : "Doesn't match"}</strong>
           </div>
         </div>
       </section>

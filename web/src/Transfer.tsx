@@ -30,12 +30,15 @@ export function Transfer({
   const [note, setNote] = useState(pending?.note ?? "");
   const grant = kind === "GRANT";
   const next = data.balance + (grant ? 1 : -1) * Number(amount);
+  const value = Number(amount);
   const error =
-    next < 0
-      ? "Insufficient tokens"
-      : next > 1e9
-        ? "Balance limit exceeded"
-        : "";
+    amount && (!Number.isInteger(value) || value < 1 || value > 1e9)
+      ? "Enter a whole number from 1 to 1,000,000,000."
+      : next < 0
+        ? `Not enough tokens. ${data.name} has ${number(data.balance)} available.`
+        : next > 1e9
+          ? "A balance can't go above 1,000,000,000 tokens. Enter a smaller amount."
+          : "";
   function clear() {
     sessionStorage.removeItem(storage);
     save(null);
@@ -46,7 +49,11 @@ export function Transfer({
     onSuccess: (_, cmd) => {
       clear();
       setKind(null);
-      done(number(cmd.amount) + " tokens " + (grant ? "granted" : "spent"));
+      done(
+        number(cmd.amount) +
+          (cmd.amount === 1 ? " token " : " tokens ") +
+          (grant ? "granted" : "spent"),
+      );
     },
     onError: (e) => {
       if (e instanceof Declined) {
@@ -55,6 +62,8 @@ export function Transfer({
       }
     },
   });
+  // A pending request has an unknown result, so it is not shown as an error.
+  const problem = pending ? "" : mutation.error?.message || error;
   function open(k: Kind) {
     mutation.reset();
     setAmount("");
@@ -66,7 +75,7 @@ export function Transfer({
       <div className="flex gap-3 mt-6">
         {pending ? (
           <Button className="mint" onClick={() => setKind(pending.kind)}>
-            Review pending {pending.kind.toLowerCase()}
+            Check unfinished {pending.kind.toLowerCase()}
           </Button>
         ) : (
           <>
@@ -147,14 +156,15 @@ export function Transfer({
                   }}
                 />
               </label>
-              <p className="my-5 text-sm" role="status">
+              <p
+                className={"my-5 text-sm" + (problem ? " text-red-700" : "")}
+                role="status"
+              >
                 {mutation.isPending
                   ? "Processing…"
                   : pending
-                    ? "Result unknown. You can close this window and retry the same request later in this tab."
-                    : mutation.error?.message ||
-                      error ||
-                      "Balance after transaction: " + number(next)}
+                    ? "We didn't get a reply, so we don't know if this went through. Try again: it will only count once. You can also close this and come back to it later in this tab."
+                    : problem || "Balance after transaction: " + number(next)}
               </p>
               <Button
                 className="w-full bg-emerald-900 text-white"
@@ -163,7 +173,7 @@ export function Transfer({
                 {mutation.isPending
                   ? "Processing…"
                   : pending
-                    ? "Retry request"
+                    ? "Try again"
                     : grant
                       ? "Confirm grant"
                       : "Confirm spend"}

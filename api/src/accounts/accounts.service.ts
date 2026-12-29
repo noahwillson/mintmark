@@ -30,7 +30,8 @@ export class AccountsService {
         const [account] = await tx.$queryRaw<
           { balance: number }[]
         >`SELECT balance FROM "Account" WHERE id=${accountId} FOR UPDATE`;
-        if (!account) throw new NotFoundException("Account not found");
+        if (!account)
+          throw new NotFoundException("We couldn't find this user.");
         const prior = await tx.entry.findUnique({
           where: { accountId_key: { accountId, key: input.key } },
         });
@@ -41,7 +42,7 @@ export class AccountsService {
             prior.note !== input.note
           )
             throw new ConflictException(
-              "Request key already used for different details",
+              "This request was already sent with different details. Nothing changed. Please start a new one.",
             );
           return prior;
         }
@@ -75,7 +76,8 @@ export class AccountsService {
     return this.prisma.$transaction(
       async (tx) => {
         const account = await tx.account.findUnique({ where: { id } });
-        if (!account) throw new NotFoundException("Account not found");
+        if (!account)
+          throw new NotFoundException("We couldn't find this user.");
         const where = { accountId: id, outcome: "POSTED" as const };
         const groups = await tx.entry.groupBy({
           by: ["kind"],
