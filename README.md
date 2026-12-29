@@ -18,6 +18,10 @@ Open [the dashboard](http://localhost:5173). Vite proxies /api to Nest on port 3
 
 The setup script generates Prisma Client, applies migrations and seeds three accounts through the same transaction logic as the API. Rerunning it preserves existing activity. Stop the app with Ctrl+C and run `docker compose down` to stop PostgreSQL while keeping its volume.
 
+## Try live updates
+
+Open the dashboard in two windows with the same account. Grant or spend in one and the other updates without a reload.
+
 ## Verify
 
 ```sh
@@ -42,6 +46,7 @@ curl -i http://127.0.0.1:3185/api/accounts/omar/entries \
 | --- | --- | --- |
 | GET | /api/accounts | Seeded users |
 | GET | /api/accounts/:id | Balance, totals, reconciliation and eight most recent posted entries |
+| GET | /api/accounts/:id/events | Live updates: a server-sent event when the account changes |
 | POST | /api/accounts/:id/entries | Original receipt for a GRANT or SPEND |
 
 Use the returned next value as the before query parameter for older rows. The optional kind filter accepts GRANT or SPEND. A successful write or replay returns 200. Errors include invalid input (400), missing account (404), key conflict (409), insufficient funds or balance cap (422).

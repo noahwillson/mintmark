@@ -195,3 +195,31 @@ test("invalid commands and unknown accounts never post an entry", async () => {
   await api().get(path()).query({ kind: "REFUND" }).expect(400);
   expect(await db.entry.count({ where: { accountId: id } })).toBe(0);
 });
+
+test("open tabs hear about their own account, and shutdown closes them", async () => {
+  const other = await NestFactory.create(AppModule, { logger: false });
+  await other.listen(0, "127.0.0.1");
+  const base = (await other.getUrl()) + "/api/accounts/";
+  const quiet = await db.account.create({
+    data: { id: randomUUID(), name: "Quiet" },
+  });
+  const listen = async (account: string) => {
+    const response = await fetch(base + account + "/events");
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    return response.text();
+  };
+  const post = (kind: string, amount: number) =>
+    request(other.getHttpServer())
+      .post(path() + "/entries")
+      .send({ key: randomUUID(), kind, amount });
+  const streams = Promise.all([listen(id), listen(quiet.id)]);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await post("SPEND", 5).expect(422);
+  await post("GRANT", 5).expect(200);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  // Closing ends both streams, so their full text can be read.
+  await other.close();
+  const [mine, theirs] = await streams;
+  expect(mine.match(/data: changed/g)).toHaveLength(1);
+  expect(theirs).not.toContain("changed");
+});

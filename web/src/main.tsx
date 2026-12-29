@@ -109,6 +109,14 @@ function Dashboard({ id }: { id: string }) {
     // Safe across accounts: Dashboard remounts when the account changes.
     placeholderData: keepPreviousData,
   });
+  // Another tab changed this account. Refetch, so the server stays the only source
+  // of the balance. Opening also refetches, to catch changes missed while offline.
+  useEffect(() => {
+    const events = new EventSource("/api/accounts/" + id + "/events");
+    events.onopen = events.onmessage = () =>
+      void client.invalidateQueries({ queryKey: ["summary", id] });
+    return () => events.close();
+  }, [id, client]);
   const data = q.data;
   function refresh() {
     void client.invalidateQueries({ queryKey: ["summary", id] });

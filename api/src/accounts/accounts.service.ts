@@ -3,8 +3,10 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  OnModuleDestroy,
 } from "@nestjs/common";
 import { Kind } from "@prisma/client";
+import { auditTime, filter, map, Subject } from "rxjs";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   type EntryInput,
@@ -13,8 +15,26 @@ import {
 } from "./accounts.schemas";
 
 @Injectable()
-export class AccountsService {
+export class AccountsService implements OnModuleDestroy {
+  // shortcut: reaches only tabs connected to this process. Use PostgreSQL
+  // LISTEN/NOTIFY when running more than one copy of the API.
+  private readonly changed = new Subject<string>();
+
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  // Ends open event streams, which would otherwise block shutdown.
+  onModuleDestroy() {
+    this.changed.complete();
+  }
+
+  // Says that something changed, not what. Bursts become one message.
+  changes(accountId: string) {
+    return this.changed.pipe(
+      filter((id) => id === accountId),
+      auditTime(200),
+      map(() => ({ data: "changed" })),
+    );
+  }
 
   findAll() {
     return this.prisma.account.findMany({
@@ -23,8 +43,8 @@ export class AccountsService {
     });
   }
 
-  createEntry(accountId: string, input: EntryInput) {
-    return this.prisma.$transaction(
+  async createEntry(accountId: string, input: EntryInput) {
+    const receipt = await this.prisma.$transaction(
       async (tx) => {
         // Always lock first. A waiting duplicate then sees the committed receipt.
         const [account] = await tx.$queryRaw<
@@ -70,6 +90,9 @@ export class AccountsService {
       // A burst can queue behind the connection pool before any row is locked.
       { isolationLevel: "ReadCommitted", maxWait: 10_000, timeout: 10_000 },
     );
+    // Only after commit, so a tab that refetches always sees the new balance.
+    if (receipt.outcome === "POSTED") this.changed.next(accountId);
+    return receipt;
   }
 
   getDashboard(id: string, { kind, before }: HistoryQuery) {

@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Query,
+  Sse,
   UnprocessableEntityException,
 } from "@nestjs/common";
 import { entrySchema, historySchema } from "./accounts.schemas";
@@ -33,6 +34,11 @@ export class AccountsController {
         "We couldn't load that part of the history. Go back to the first page and try again.",
       );
     return this.accounts.getDashboard(id, parsed.data);
+  }
+
+  @Sse(":id/events")
+  events(@Param("id") id: string) {
+    return this.accounts.changes(id);
   }
 
   @Post(":id/entries")
