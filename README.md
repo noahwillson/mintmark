@@ -4,9 +4,11 @@ A small token console for granting and spending credits. Switch accounts in the 
 
 ## Run locally
 
-Use Node 22.12+ (tested on 22.23), pnpm 10.34.10 and Docker Compose v2. Run these commands from the repository root.
+Use Node 22.12+ (tested on 22.23), pnpm 10.34.10 and Docker Compose v2. Run these commands in order.
 
 ```sh
+git clone https://github.com/noahwillson/mintmark.git
+cd mintmark
 cp api/.env.example api/.env
 docker compose up -d --wait
 pnpm install --frozen-lockfile
