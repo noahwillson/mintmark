@@ -134,6 +134,33 @@ test("two Nest instances with separate connection pools share a single receipt",
   }
 });
 
+test("a busy account does not fail reads of another account", async () => {
+  await write(100, "GRANT").expect(200);
+  const quiet = await db.account.create({
+    data: { id: randomUUID(), name: "Quiet" },
+  });
+  let locked!: () => void;
+  const ready = new Promise<void>((resolve) => (locked = resolve));
+  // Hold the row past Prisma's default two-second wait for a connection.
+  const holder = db.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Account" WHERE id=${id} FOR UPDATE`;
+      locked();
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    },
+    { timeout: 10_000 },
+  );
+  await ready;
+  // Enough blocked writers to use every connection in the pool.
+  const writes = Array.from({ length: 60 }, () => write(1).then((r) => r));
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const response = await api().get("/api/accounts/" + quiet.id);
+  await holder;
+  const results = await Promise.all(writes);
+  expect(response.status).toBe(200);
+  expect(results.every((r) => r.status === 200)).toBe(true);
+});
+
 test("a key is scoped to one account and replays its historical balance", async () => {
   const key = randomUUID();
   const original = await write(50, "GRANT", key).expect(200);

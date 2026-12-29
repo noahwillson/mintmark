@@ -100,6 +100,8 @@ export function dashboard(
         next: rows.length > 8 ? rows[7].id : null,
       };
     },
-    { isolationLevel: "RepeatableRead" },
+    // shortcut: reads share the pool with blocked writers, so they wait rather
+    // than fail. Give reads their own pool if that wait becomes noticeable.
+    { isolationLevel: "RepeatableRead", maxWait: 10_000 },
   );
 }
