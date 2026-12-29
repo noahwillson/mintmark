@@ -46,6 +46,12 @@ curl -i http://127.0.0.1:3185/api/accounts/omar/entries \
 
 Use the returned next value as the before query parameter for older rows. The optional kind filter accepts GRANT or SPEND. A successful write or replay returns 200. Errors include invalid input (400), missing account (404), key conflict (409), insufficient funds or balance cap (422).
 
+## System design
+
+![System design: request flow, two competing spends, tables, retries and the balance check](docs/system-design.svg)
+
+The [editable board](docs/system-design.excalidraw) opens in Ibex or Excalidraw.
+
 ## Project map
 
 - [Write path and reconciliation](api/src/accounts/accounts.service.ts)

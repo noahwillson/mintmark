@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 1488 1065" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Mintmark system design">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="context-stroke" stroke-width="1.6"/></marker></defs>
+<rect x="-24" y="-24" width="1488" height="1065" fill="#f9fbfd"/>
+<rect x="0" y="0" width="1440" height="100" rx="12" fill="#112f40" stroke="#112f40" stroke-width="2"/>
+<text xml:space="preserve" x="30" y="49.0" font-size="32" fill="#ffffff">Mintmark   /   Token credits service</text>
+<text xml:space="preserve" x="31" y="81.0" font-size="19" fill="#b7ebde">One account lock per writer     •     One receipt per account and key     •     Balance and receipt commit together</text>
+<rect x="0" y="146" width="290" height="128" rx="12" fill="#edf4ff" stroke="#2658a7" stroke-width="2"/>
+<text xml:space="preserve" x="18" y="185.0" font-size="24" fill="#2658a7">React dashboard</text>
+<text xml:space="preserve" x="18" y="221.0" font-size="19" fill="#142e42">Create a UUID per intent</text>
+<text xml:space="preserve" x="18" y="244.8" font-size="19" fill="#142e42">Reuse it on retry</text>
+<path d="M298 210L372 210" stroke="#425971" stroke-width="2" marker-end="url(#a)"/>
+<rect x="380" y="146" width="280" height="128" rx="12" fill="#f5f0ff" stroke="#6743a5" stroke-width="2"/>
+<text xml:space="preserve" x="398" y="185.0" font-size="24" fill="#6743a5">NestJS controller</text>
+<text xml:space="preserve" x="398" y="221.0" font-size="19" fill="#142e42">Validate input with Zod</text>
+<text xml:space="preserve" x="398" y="244.8" font-size="19" fill="#142e42">Map receipt to HTTP</text>
+<path d="M668 210L742 210" stroke="#425971" stroke-width="2" marker-end="url(#a)"/>
+<rect x="750" y="146" width="300" height="128" rx="12" fill="#e6f8f2" stroke="#067560" stroke-width="2"/>
+<text xml:space="preserve" x="768" y="185.0" font-size="24" fill="#067560">Accounts service</text>
+<text xml:space="preserve" x="768" y="221.0" font-size="19" fill="#142e42">Lock → check → decide</text>
+<text xml:space="preserve" x="768" y="244.8" font-size="19" fill="#142e42">Use Prisma transaction</text>
+<path d="M1058 210L1132 210" stroke="#425971" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1140" y="146" width="300" height="128" rx="12" fill="#eef4f7" stroke="#142e42" stroke-width="2"/>
+<text xml:space="preserve" x="1158" y="185.0" font-size="24" fill="#142e42">PostgreSQL</text>
+<text xml:space="preserve" x="1158" y="221.0" font-size="19" fill="#142e42">Account balances</text>
+<text xml:space="preserve" x="1158" y="244.8" font-size="19" fill="#142e42">Receipts and constraints</text>
+<text xml:space="preserve" x="302" y="193.0" font-size="16" fill="#425971">POST</text>
+<text xml:space="preserve" x="677" y="193.0" font-size="16" fill="#425971">call</text>
+<text xml:space="preserve" x="1072" y="193.0" font-size="16" fill="#425971">SQL</text>
+<text xml:space="preserve" x="2" y="317.0" font-size="20" fill="#2658a7">POST   /api/accounts/:id/entries</text>
+<text xml:space="preserve" x="380" y="314.0" font-size="17" fill="#6743a5">accounts.controller.ts</text>
+<text xml:space="preserve" x="380" y="335.2" font-size="17" fill="#6743a5">createEntry()</text>
+<text xml:space="preserve" x="750" y="314.0" font-size="17" fill="#067560">accounts.service.ts</text>
+<text xml:space="preserve" x="750" y="335.2" font-size="17" fill="#067560">createEntry()</text>
+<text xml:space="preserve" x="1140" y="315.0" font-size="18" fill="#142e42">READ COMMITTED</text>
+<rect x="0" y="355" width="866" height="480" rx="12" fill="#ffffff" stroke="#cedbe6" stroke-width="2"/>
+<rect x="892" y="355" width="548" height="480" rx="12" fill="#ffffff" stroke="#cedbe6" stroke-width="2"/>
+<text xml:space="preserve" x="22" y="400.0" font-size="26" fill="#142e42">01    Two spends of 80 against 100 tokens</text>
+<text xml:space="preserve" x="25" y="436.0" font-size="18" fill="#425971">Different keys   /   Same account</text>
+<text xml:space="preserve" x="25" y="484.0" font-size="21" fill="#067560">A   /   First writer</text>
+<text xml:space="preserve" x="454" y="484.0" font-size="21" fill="#2658a7">B   /   Second writer</text>
+<rect x="23" y="506" width="388" height="40" rx="7" fill="#e9f8f3" stroke="#e9f8f3" stroke-width="2"/>
+<text xml:space="preserve" x="35" y="532.0" font-size="18" fill="#067560">FOR UPDATE reads 100</text>
+<rect x="452" y="506" width="388" height="40" rx="7" fill="#eef4ff" stroke="#eef4ff" stroke-width="2"/>
+<text xml:space="preserve" x="464" y="532.0" font-size="18" fill="#2658a7">Wait for the account lock</text>
+<rect x="23" y="554" width="388" height="40" rx="7" fill="#e9f8f3" stroke="#e9f8f3" stroke-width="2"/>
+<text xml:space="preserve" x="35" y="580.0" font-size="18" fill="#067560">New key → 100 − 80 = 20</text>
+<rect x="452" y="554" width="388" height="40" rx="7" fill="#eef4ff" stroke="#eef4ff" stroke-width="2"/>
+<text xml:space="preserve" x="464" y="580.0" font-size="18" fill="#2658a7">Still waiting</text>
+<rect x="23" y="602" width="388" height="40" rx="7" fill="#e9f8f3" stroke="#e9f8f3" stroke-width="2"/>
+<text xml:space="preserve" x="35" y="628.0" font-size="18" fill="#067560">Save 20 and POSTED receipt</text>
+<rect x="452" y="602" width="388" height="40" rx="7" fill="#eef4ff" stroke="#eef4ff" stroke-width="2"/>
+<text xml:space="preserve" x="464" y="628.0" font-size="18" fill="#2658a7">Still waiting</text>
+<rect x="23" y="650" width="388" height="40" rx="7" fill="#e9f8f3" stroke="#e9f8f3" stroke-width="2"/>
+<text xml:space="preserve" x="35" y="676.0" font-size="18" fill="#067560">COMMIT releases lock</text>
+<rect x="452" y="650" width="388" height="40" rx="7" fill="#eef4ff" stroke="#eef4ff" stroke-width="2"/>
+<text xml:space="preserve" x="464" y="676.0" font-size="18" fill="#2658a7">Acquire lock and read 20</text>
+<rect x="23" y="698" width="388" height="40" rx="7" fill="#e9f8f3" stroke="#e9f8f3" stroke-width="2"/>
+<text xml:space="preserve" x="35" y="724.0" font-size="18" fill="#067560">200   ·   Balance 20</text>
+<rect x="452" y="698" width="388" height="40" rx="7" fill="#eef4ff" stroke="#eef4ff" stroke-width="2"/>
+<text xml:space="preserve" x="464" y="724.0" font-size="18" fill="#2658a7">New key → 20 − 80 &lt; 0</text>
+<path d="M417 670L445 670" stroke="#067560" stroke-width="2" marker-end="url(#a)"/>
+<text xml:space="preserve" x="30" y="781.0" font-size="23" fill="#067560">Final balance   20 tokens</text>
+<text xml:space="preserve" x="464" y="768.0" font-size="18" fill="#b33d32">Commit INSUFFICIENT receipt</text>
+<text xml:space="preserve" x="464" y="790.5" font-size="18" fill="#b33d32">Then return 422</text>
+<text xml:space="preserve" x="914" y="400.0" font-size="26" fill="#142e42">02    Account and receipts</text>
+<rect x="915" y="425" width="502" height="82" rx="12" fill="#eef4f7" stroke="#cedbe6" stroke-width="2"/>
+<text xml:space="preserve" x="933" y="457.0" font-size="22" fill="#142e42">Account</text>
+<text xml:space="preserve" x="933" y="488.0" font-size="19" fill="#142e42">id   PK      name      balance   ≥ 0</text>
+<path d="M946 509L946 557" stroke="#425971" stroke-width="2" marker-end="url(#a)"/>
+<text xml:space="preserve" x="965" y="537.0" font-size="17" fill="#425971">One account → many entries</text>
+<rect x="915" y="561" width="502" height="171" rx="12" fill="#eef4f7" stroke="#cedbe6" stroke-width="2"/>
+<text xml:space="preserve" x="933" y="596.0" font-size="22" fill="#142e42">Entry</text>
+<text xml:space="preserve" x="933" y="628.0" font-size="18" fill="#142e42">id   PK      accountId   FK      key   UUID</text>
+<text xml:space="preserve" x="933" y="650.5" font-size="18" fill="#142e42">kind      amount &gt; 0      note      outcome</text>
+<text xml:space="preserve" x="933" y="673.0" font-size="18" fill="#142e42">balanceAfter      createdAt</text>
+<text xml:space="preserve" x="933" y="713.0" font-size="19" fill="#6743a5">UNIQUE (accountId, key)</text>
+<text xml:space="preserve" x="918" y="768.0" font-size="18" fill="#425971">Only POSTED entries affect the balance.</text>
+<text xml:space="preserve" x="918" y="790.5" font-size="18" fill="#425971">A decline keeps the original balance.</text>
+<rect x="0" y="860" width="710" height="157" rx="12" fill="#f5f0ff" stroke="#f5f0ff" stroke-width="2"/>
+<text xml:space="preserve" x="22" y="900.0" font-size="24" fill="#6743a5">03    What if B retries A’s key?</text>
+<text xml:space="preserve" x="22" y="939.0" font-size="19" fill="#142e42">Same details → replay A’s receipt, even after a later grant.</text>
+<text xml:space="preserve" x="22" y="962.8" font-size="19" fill="#142e42">Changed amount, kind or note → 409 Conflict.</text>
+<text xml:space="preserve" x="22" y="986.5" font-size="19" fill="#142e42">If an insert fails, the balance update rolls back too.</text>
+<rect x="730" y="860" width="710" height="157" rx="12" fill="#e6f8f2" stroke="#e6f8f2" stroke-width="2"/>
+<text xml:space="preserve" x="752" y="900.0" font-size="24" fill="#067560">04    How do we verify the balance?</text>
+<text xml:space="preserve" x="752" y="939.0" font-size="19" fill="#142e42">GET uses one REPEATABLE READ snapshot.</text>
+<text xml:space="preserve" x="752" y="962.8" font-size="19" fill="#142e42">All posted grants − all posted spends = stored balance.</text>
+<text xml:space="preserve" x="752" y="986.5" font-size="19" fill="#142e42">Filters and cursors affect only the displayed rows.</text>
+</svg>
